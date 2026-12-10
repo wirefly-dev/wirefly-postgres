@@ -14,7 +14,11 @@ from wirefly_postgres.values import count_of, param_for, row_of
 
 NO_SERVER = "connect a PostgreSQL server"
 CONNECTION_ERRORS = (
-    asyncpg.ConnectionDoesNotExistError, asyncpg.PostgresConnectionError, asyncpg.InternalClientError, ConnectionError, OSError,
+    asyncpg.ConnectionDoesNotExistError,
+    asyncpg.PostgresConnectionError,
+    asyncpg.InternalClientError,
+    ConnectionError,
+    OSError,
 )
 
 
@@ -206,4 +210,3 @@ class PostgresQuery(Node):
         if self._conn is not None:
             self._conn.status_listeners.discard(self._on_conn_status)
             self._conn = None
-

@@ -25,8 +25,16 @@ def plain(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, dt.timedelta):
         return value.total_seconds()
-    if isinstance(value, uuid.UUID | ipaddress.IPv4Address | ipaddress.IPv6Address | ipaddress.IPv4Network
-                  | ipaddress.IPv6Network | ipaddress.IPv4Interface | ipaddress.IPv6Interface):
+    if isinstance(
+        value,
+        uuid.UUID
+        | ipaddress.IPv4Address
+        | ipaddress.IPv6Address
+        | ipaddress.IPv4Network
+        | ipaddress.IPv6Network
+        | ipaddress.IPv4Interface
+        | ipaddress.IPv6Interface,
+    ):
         return str(value)
     if isinstance(value, asyncpg.Record):
         return [plain(v) for v in value.values()]
@@ -35,8 +43,13 @@ def plain(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(k): plain(v) for k, v in value.items()}
     if isinstance(value, asyncpg.Range):
-        return {"lower": plain(value.lower), "upper": plain(value.upper),
-                "lowerInclusive": value.lower_inc, "upperInclusive": value.upper_inc, "empty": value.isempty}
+        return {
+            "lower": plain(value.lower),
+            "upper": plain(value.upper),
+            "lowerInclusive": value.lower_inc,
+            "upperInclusive": value.upper_inc,
+            "empty": value.isempty,
+        }
     return str(value)  # anything else (geometry, money…): its text
 
 

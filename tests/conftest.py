@@ -26,7 +26,7 @@ def docker_available() -> bool:
             async with aiodocker.Docker() as d:
                 await asyncio.wait_for(d.version(), 5)
                 return True
-        except Exception:
+        except Exception:  # noqa: BLE001 — whatever fails, there is no usable Docker here
             return False
 
     return asyncio.run(probe())
@@ -54,12 +54,18 @@ async def start_postgres() -> tuple[str, int]:
             await d.images.inspect(IMAGE)
         except aiodocker.DockerError:
             await d.images.pull(IMAGE)
-        ctr = await d.containers.run({
-            "Image": IMAGE,
-            "Env": [f"POSTGRES_PASSWORD={PASSWORD}"],
-            "Labels": {"wirefly.test": "postgres"},
-            "HostConfig": {"PortBindings": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": ""}]}, "AutoRemove": True},
-        }, name=f"wftest-pg-{secrets.token_hex(3)}")
+        ctr = await d.containers.run(
+            {
+                "Image": IMAGE,
+                "Env": [f"POSTGRES_PASSWORD={PASSWORD}"],
+                "Labels": {"wirefly.test": "postgres"},
+                "HostConfig": {
+                    "PortBindings": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": ""}]},
+                    "AutoRemove": True,
+                },
+            },
+            name=f"wftest-pg-{secrets.token_hex(3)}",
+        )
         info = await ctr.show()
         port = int(info["NetworkSettings"]["Ports"]["5432/tcp"][0]["HostPort"])
     deadline = asyncio.get_running_loop().time() + 60
@@ -125,8 +131,18 @@ async def server(pg, db):
     """A started PostgreSQL server node on the test's database, connected."""
     from postgres_nodes import PostgresServer
 
-    h = NodeHarness(PostgresServer, {"host": pg["host"], "port": pg["port"], "user": pg["user"],
-                                     "password": pg["password"], "database": db, "tls": "disable"}, node_id="pg")
+    h = NodeHarness(
+        PostgresServer,
+        {
+            "host": pg["host"],
+            "port": pg["port"],
+            "user": pg["user"],
+            "password": pg["password"],
+            "database": db,
+            "tls": "disable",
+        },
+        node_id="pg",
+    )
     await h.node.on_start()
     await until(lambda: h.node.connection.connected, 15)
     yield h

@@ -41,8 +41,17 @@ async def test_server_connects(server) -> None:
 
 
 async def test_wrong_password_is_red_with_the_reason(pg, db) -> None:
-    h = NodeHarness(PostgresServer, {"host": pg["host"], "port": pg["port"], "user": "postgres",
-                                     "password": "wrong", "database": db, "tls": "disable"})
+    h = NodeHarness(
+        PostgresServer,
+        {
+            "host": pg["host"],
+            "port": pg["port"],
+            "user": "postgres",
+            "password": "wrong",
+            "database": db,
+            "tls": "disable",
+        },
+    )
     await h.node.on_start()
     try:
         await until(lambda: color(h) == "red", 15)
@@ -65,8 +74,10 @@ async def test_nobody_there_is_red_then_retried() -> None:
 
 async def test_reconnects_after_the_database_drops_it(server, wire, sql) -> None:
     q = await wire({"query": "SELECT 1 AS one"})
-    await sql("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'postgres' AND pid <> pg_backend_pid()"
-              " AND datname = current_database()")
+    await sql(
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'postgres' AND pid <> pg_backend_pid()"
+        " AND datname = current_database()"
+    )
     with pytest.raises(PostgresFailure, match="connection"):  # the pool's connection was killed: this query fails…
         await q.input({})
     await q.input({})  # …the next one works at once (a new connection)…
@@ -173,7 +184,9 @@ async def test_timeout_cancels_the_query(wire, sql) -> None:
     with pytest.raises(PostgresFailure, match=r"no answer after 0\.3 s"):
         await q.input({})
     await asyncio.sleep(0.3)
-    running = await sql("SELECT count(*) AS n FROM pg_stat_activity WHERE query = 'SELECT pg_sleep(5)' AND state = 'active'")
+    running = await sql(
+        "SELECT count(*) AS n FROM pg_stat_activity WHERE query = 'SELECT pg_sleep(5)' AND state = 'active'"
+    )
     assert running[0]["n"] == 0
     ok = await wire({"query": "SELECT 1 AS n"}, node_id="after")
     await ok.input({})  # the pool still works
@@ -189,14 +202,28 @@ async def test_queries_run_side_by_side(wire) -> None:
 
 
 async def test_types_come_back_as_plain_values(wire) -> None:
-    q = await wire({"query": "SELECT 1::int8 AS i, 1.25::numeric AS n, 2.5::float8 AS f, true AS b, 'x'::text AS t,"
-                             " '2026-12-10'::date AS d, '00000000-0000-0000-0000-000000000001'::uuid AS u,"
-                             " ARRAY[1,2] AS a, '\\x00ff'::bytea AS y, '[1,2]'::json AS j, NULL AS z,"
-                             " '1 day'::interval AS iv", "output": "row"})
+    q = await wire(
+        {
+            "query": "SELECT 1::int8 AS i, 1.25::numeric AS n, 2.5::float8 AS f, true AS b, 'x'::text AS t,"
+            " '2026-12-10'::date AS d, '00000000-0000-0000-0000-000000000001'::uuid AS u,"
+            " ARRAY[1,2] AS a, '\\x00ff'::bytea AS y, '[1,2]'::json AS j, NULL AS z,"
+            " '1 day'::interval AS iv",
+            "output": "row",
+        }
+    )
     await q.input({})
     assert q.sent[-1][1]["payload"] == {
-        "i": 1, "n": 1.25, "f": 2.5, "b": True, "t": "x", "d": "2026-12-10",
-        "u": "00000000-0000-0000-0000-000000000001", "a": [1, 2], "y": b"\x00\xff", "j": [1, 2], "z": None,
+        "i": 1,
+        "n": 1.25,
+        "f": 2.5,
+        "b": True,
+        "t": "x",
+        "d": "2026-12-10",
+        "u": "00000000-0000-0000-0000-000000000001",
+        "a": [1, 2],
+        "y": b"\x00\xff",
+        "j": [1, 2],
+        "z": None,
         "iv": 86400.0,
     }
 
@@ -233,8 +260,11 @@ async def test_the_solar_query_as_node_red_ran_it(pg, db, sql) -> None:
     await sql("GRANT SELECT, INSERT ON solar_readings TO writer")
     await sql("GRANT SELECT, INSERT, UPDATE ON solar_daily TO writer")
 
-    srv = NodeHarness(PostgresServer, {"host": pg["host"], "port": pg["port"], "user": "writer", "password": "w",
-                                       "database": db, "tls": "disable"}, node_id="srv")
+    srv = NodeHarness(
+        PostgresServer,
+        {"host": pg["host"], "port": pg["port"], "user": "writer", "password": "w", "database": db, "tls": "disable"},
+        node_id="srv",
+    )
     await srv.node.on_start()
     try:
         await until(lambda: srv.node.connection.connected, 15)
@@ -246,7 +276,10 @@ async def test_the_solar_query_as_node_red_ran_it(pg, db, sql) -> None:
         await q.input({"params": ["ABC", None, None, 901.15, 5001]})  # ECU silent: reading kept, day untouched
         readings = await sql("SELECT sid, today, lifetime FROM solar_readings ORDER BY time")
         assert [(r["sid"], r["today"] and float(r["today"]), float(r["lifetime"])) for r in readings] == [
-            ("ABC", 3.2, 5000), ("ABC", 4.1, 5000.9), ("ABC", None, 5001)]
+            ("ABC", 3.2, 5000),
+            ("ABC", 4.1, 5000.9),
+            ("ABC", None, 5001),
+        ]
         daily = await sql("SELECT sid, day, kwh FROM solar_daily")
         paris_today = dt.datetime.now(dt.UTC).astimezone(__import__("zoneinfo").ZoneInfo("Europe/Paris")).date()
         assert [(r["sid"], r["day"], float(r["kwh"])) for r in daily] == [("ABC", paris_today, 4.1)]
@@ -263,4 +296,3 @@ async def test_the_solar_query_as_node_red_ran_it(pg, db, sql) -> None:
         await sql("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM writer")
         await sql("REVOKE ALL ON SCHEMA public FROM writer")
         await sql(f"REVOKE ALL ON DATABASE {db} FROM writer")
-

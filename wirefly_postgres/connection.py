@@ -60,11 +60,16 @@ async def _setup(conn: asyncpg.Connection) -> None:
 
 
 class PgConnection:
-    def __init__(self, host: str, port: int, database: str, user: str, password: str, ssl: str = "prefer",
-                 pool_size: int = 5) -> None:
+    def __init__(
+        self, host: str, port: int, database: str, user: str, password: str, ssl: str = "prefer", pool_size: int = 5
+    ) -> None:
         self.options: dict[str, Any] = {
-            "host": host, "port": port, "database": database or None, "user": user or None,
-            "password": password or None, "ssl": ssl_of(ssl),
+            "host": host,
+            "port": port,
+            "database": database or None,
+            "user": user or None,
+            "password": password or None,
+            "ssl": ssl_of(ssl),
         }
         self.pool_size = pool_size
         self.pool: asyncpg.Pool | None = None
@@ -114,22 +119,31 @@ class PgConnection:
         while True:
             opened = False
             try:
-                self.pool = await asyncio.wait_for(asyncpg.create_pool(
-                    min_size=1, max_size=self.pool_size, timeout=CONNECT_TIMEOUT, init=_setup, **self.options,
-                ), CONNECT_TIMEOUT + 5)
+                self.pool = await asyncio.wait_for(
+                    asyncpg.create_pool(
+                        min_size=1,
+                        max_size=self.pool_size,
+                        timeout=CONNECT_TIMEOUT,
+                        init=_setup,
+                        **self.options,
+                    ),
+                    CONNECT_TIMEOUT + 5,
+                )
                 self.version = str(await self.pool.fetchval("SHOW server_version")).split(" ")[0]
                 opened = True
                 self._set(True, f"connected · PostgreSQL {self.version}")
                 while True:  # checked now and then (every second after a node lost its connection)
                     with contextlib.suppress(TimeoutError):
-                        await asyncio.wait_for(self._wake.wait(), self.check if self.connected else min(self.check, 1.0))
+                        await asyncio.wait_for(
+                            self._wake.wait(), self.check if self.connected else min(self.check, 1.0)
+                        )
                     self._wake.clear()
                     await self._check()
                     if not self.connected:
                         self._set(True, f"connected · PostgreSQL {self.version}")
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — any failure is a lost connection: shown, then retried
                 reason = describe_error(exc)
                 if self.connected:
                     log.warning("PostgreSQL %s: connection lost: %s", self.options["host"], reason)

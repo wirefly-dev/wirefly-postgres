@@ -9,7 +9,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from wirefly.registry import default_registry
 from wirefly.server import create_app
 
@@ -31,7 +30,9 @@ def as_on_a_server(monkeypatch):
 
 
 def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True
+    ).stdout.strip()
     project = tmp_path / "project"
     project.mkdir()
     before = list(sys.path)
@@ -48,11 +49,24 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert sorted(f["file"] for f in p["files"]) == ["postgres_nodes.py"]
             states = {c["id"]: c["state"] for c in p["checks"]}
             assert [k for k, v in states.items() if v not in ("ok", "warning")] == []
-            assert {"manifest", "name", "wirefly", "platform", "links", "nodes", "package", "requires", "examples", "tests"} <= set(states)
+            assert {
+                "manifest",
+                "name",
+                "wirefly",
+                "platform",
+                "links",
+                "nodes",
+                "package",
+                "requires",
+                "examples",
+                "tests",
+            } <= set(states)
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}
             assert TYPES <= set(types)
-            assert types["postgres-query"]["category"] == "storage" and types["postgres-server"]["category"] == "servers"
+            assert (
+                types["postgres-query"]["category"] == "storage" and types["postgres-server"]["category"] == "servers"
+            )
             assert all(types[t]["source"] == "pack" for t in TYPES)
     finally:
         sys.path[:] = before
