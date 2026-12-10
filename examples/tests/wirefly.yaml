@@ -1,0 +1,6 @@
+name: postgres-tests
+flows:
+- summary
+- server
+- query
+- errors

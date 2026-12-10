@@ -1,0 +1,63 @@
+id: server
+label: Server
+nodes:
+- id: server-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Server
+    text: The PostgreSQL server node, on the database the WIREFLY_TEST_PG_* variables give.
+  wires: []
+- id: server-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: postgres-tests-results
+  wires: []
+- id: server-connects-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Connects'
+    code:
+      $file: server/server-connects-check.py
+  wires:
+  - - server-connects-light
+    - server-report
+- id: server-connects-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: Connects
+    group: Tests
+    label: Server · Connects
+    property: ok
+  wires: []
+- id: server-connects-node
+  type: postgres-server
+  x: 460
+  y: 0
+  config:
+    name: test database
+    host: ${WIREFLY_TEST_PG_HOST:-localhost}
+    port: ${WIREFLY_TEST_PG_PORT:-5432}
+    user: ${WIREFLY_TEST_PG_USER:-postgres}
+    password: ${WIREFLY_TEST_PG_PASSWORD:-wirefly-tests}
+    database: ${WIREFLY_TEST_PG_DATABASE:-postgres}
+    tls: disable
+  wires: []
+- id: server-connects-status
+  type: status
+  x: 690
+  y: 0
+  config:
+    scope: selected nodes
+    nodes:
+    - server-connects-node
+  wires:
+  - - server-connects-check

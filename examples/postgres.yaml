@@ -1,0 +1,119 @@
+id: postgres
+label: PostgreSQL
+nodes:
+# ---- The database: set host, user and password (kept in secrets.yaml), then deploy
+- id: pg-server
+  type: postgres-server
+  x: 0
+  y: -200
+  config:
+    name: my database
+    host: localhost
+    database: home
+    user: wirefly
+  wires: []
+
+# ---- 0. The table, once (press the button)
+- id: pg-create-in
+  type: inject
+  x: 0
+  y: -60
+  config:
+    name: create the table
+    payload: '"go"'
+  wires: [[pg-create]]
+- id: pg-create
+  type: postgres-query
+  x: 240
+  y: -60
+  config:
+    name: CREATE TABLE readings
+    query: CREATE TABLE IF NOT EXISTS readings (time timestamptz NOT NULL DEFAULT now(), sensor text NOT NULL,
+      value double precision)
+  wires: [[pg-log]]
+  uses:
+    server: pg-server
+
+# ---- 1. Write: a reading every 10 s (made up here; an MQTT in in real life), values in msg.params
+- id: pg-tick
+  type: inject
+  x: 0
+  y: 60
+  config:
+    name: every 10 s
+    repeat: interval
+    interval: 10
+  wires: [[pg-params]]
+- id: pg-params
+  type: function
+  x: 240
+  y: 60
+  config:
+    name: params = [sensor, value]
+    code: |
+      import random
+
+
+      def on_message(msg, send):
+          msg["params"] = ["living-room", round(random.uniform(18, 24), 1)]
+          return msg
+  wires: [[pg-insert]]
+- id: pg-insert
+  type: postgres-query
+  x: 480
+  y: 60
+  config:
+    name: INSERT a reading
+    query: INSERT INTO readings (sensor, value) VALUES ($1, $2)
+  wires: [[]]
+  uses:
+    server: pg-server
+
+# ---- 2. Read: the last 5 readings of a sensor
+- id: pg-last-in
+  type: inject
+  x: 0
+  y: 180
+  config:
+    name: last readings
+    payload: '"living-room"'
+  wires: [[pg-last-params]]
+- id: pg-last-params
+  type: function
+  x: 240
+  y: 180
+  config:
+    name: params = [payload]
+    code: |
+      def on_message(msg, send):
+          msg["params"] = [msg["payload"]]
+          return msg
+  wires: [[pg-last]]
+- id: pg-last
+  type: postgres-query
+  x: 480
+  y: 180
+  config:
+    name: SELECT the last 5
+    query: SELECT time, value FROM readings WHERE sensor = $1 ORDER BY time DESC LIMIT 5
+  wires: [[pg-log]]
+  uses:
+    server: pg-server
+
+# ---- What fails (no table yet, wrong rights…) comes here, in PostgreSQL's words
+- id: pg-errors
+  type: catch
+  x: 480
+  y: 300
+  config:
+    scope: selected nodes
+    nodes: [pg-create, pg-insert, pg-last]
+  wires: [[pg-log]]
+- id: pg-log
+  type: debug
+  x: 760
+  y: 60
+  config:
+    name: PostgreSQL
+    output: msg
+  wires: []

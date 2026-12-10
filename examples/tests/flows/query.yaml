@@ -1,0 +1,323 @@
+id: query
+label: Query
+nodes:
+- id: query-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Query
+    text: Writes and reads the table wirefly_tests (created when missing), with parameters.
+  wires: []
+- id: query-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: postgres-tests-results
+  wires: []
+- id: query-server
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: server-connects-node
+  wires: []
+- id: query-insert-with-parameters-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Insert with parameters'
+    code:
+      $file: query/query-insert-with-parameters-check.py
+  wires:
+  - - query-insert-with-parameters-light
+    - query-report
+- id: query-insert-with-parameters-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: Insert with parameters
+    group: Tests
+    label: Query · Insert with parameters
+    property: ok
+  wires: []
+- id: query-insert-with-parameters-node
+  type: postgres-query
+  x: 460
+  y: 0
+  config:
+    name: Insert with parameters
+    query: INSERT INTO wirefly_tests (k, v, at, doc) VALUES ($1, $2, $3, $4)
+    output: rows
+    timeout: 30
+  wires:
+  - - query-insert-with-parameters-check
+  uses:
+    server: query-server
+- id: query-insert-with-parameters-params
+  type: function
+  x: 230
+  y: 0
+  config:
+    name: values
+    code:
+      $file: query/query-insert-with-parameters-params.py
+  wires:
+  - - query-insert-with-parameters-node
+- id: query-insert-then-read-it-back-check
+  type: function
+  x: 920
+  y: 140
+  config:
+    name: 'check: Insert, then read it back'
+    code:
+      $file: query/query-insert-then-read-it-back-check.py
+  wires:
+  - - query-insert-then-read-it-back-light
+    - query-report
+- id: query-insert-then-read-it-back-light
+  type: ui-light
+  x: 1150
+  y: 140
+  config:
+    name: Insert, then read it back
+    group: Tests
+    label: Query · Insert, then read it back
+    property: ok
+  wires: []
+- id: query-insert-then-read-it-back-node
+  type: postgres-query
+  x: 460
+  y: 140
+  config:
+    name: Insert, then read it back
+    query: WITH i AS (INSERT INTO wirefly_tests (k, v, at, doc) VALUES ($1, $2, $3, $4) RETURNING *) SELECT v, at,
+      doc FROM i
+    output: row
+    timeout: 30
+  wires:
+  - - query-insert-then-read-it-back-check
+  uses:
+    server: query-server
+- id: query-insert-then-read-it-back-params
+  type: function
+  x: 230
+  y: 140
+  config:
+    name: values
+    code:
+      $file: query/query-insert-then-read-it-back-params.py
+  wires:
+  - - query-insert-then-read-it-back-node
+- id: query-rows-check
+  type: function
+  x: 920
+  y: 280
+  config:
+    name: 'check: Rows'
+    code:
+      $file: query/query-rows-check.py
+  wires:
+  - - query-rows-light
+    - query-report
+- id: query-rows-light
+  type: ui-light
+  x: 1150
+  y: 280
+  config:
+    name: Rows
+    group: Tests
+    label: Query · Rows
+    property: ok
+  wires: []
+- id: query-rows-node
+  type: postgres-query
+  x: 460
+  y: 280
+  config:
+    name: Rows
+    query: SELECT * FROM (VALUES (1, 'a'), (2, 'b')) AS t(n, s) ORDER BY n
+    output: rows
+    timeout: 30
+  wires:
+  - - query-rows-check
+  uses:
+    server: query-server
+- id: query-rows-in
+  type: inject
+  x: 0
+  y: 280
+  config:
+    name: Rows
+    once: true
+    payload: '"go"'
+  wires:
+  - - query-rows-node
+- id: query-no-row-check
+  type: function
+  x: 920
+  y: 420
+  config:
+    name: 'check: No row'
+    code:
+      $file: query/query-no-row-check.py
+  wires:
+  - - query-no-row-light
+    - query-report
+- id: query-no-row-light
+  type: ui-light
+  x: 1150
+  y: 420
+  config:
+    name: No row
+    group: Tests
+    label: Query · No row
+    property: ok
+  wires: []
+- id: query-no-row-node
+  type: postgres-query
+  x: 460
+  y: 420
+  config:
+    name: No row
+    query: SELECT 1 AS n WHERE false
+    output: row
+    timeout: 30
+  wires:
+  - - query-no-row-check
+  uses:
+    server: query-server
+- id: query-no-row-in
+  type: inject
+  x: 0
+  y: 420
+  config:
+    name: No row
+    once: true
+    payload: '"go"'
+  wires:
+  - - query-no-row-node
+- id: query-types-as-values-check
+  type: function
+  x: 920
+  y: 560
+  config:
+    name: 'check: Types as values'
+    code:
+      $file: query/query-types-as-values-check.py
+  wires:
+  - - query-types-as-values-light
+    - query-report
+- id: query-types-as-values-light
+  type: ui-light
+  x: 1150
+  y: 560
+  config:
+    name: Types as values
+    group: Tests
+    label: Query · Types as values
+    property: ok
+  wires: []
+- id: query-types-as-values-node
+  type: postgres-query
+  x: 460
+  y: 560
+  config:
+    name: Types as values
+    query: SELECT 1.25::numeric AS n, '2026-12-10'::date AS d, '[1,2]'::jsonb AS j, true AS b, NULL AS z
+    output: row
+    timeout: 30
+  wires:
+  - - query-types-as-values-check
+  uses:
+    server: query-server
+- id: query-types-as-values-in
+  type: inject
+  x: 0
+  y: 560
+  config:
+    name: Types as values
+    once: true
+    payload: '"go"'
+  wires:
+  - - query-types-as-values-node
+- id: query-query-from-the-message-check
+  type: function
+  x: 920
+  y: 700
+  config:
+    name: 'check: Query from the message'
+    code:
+      $file: query/query-query-from-the-message-check.py
+  wires:
+  - - query-query-from-the-message-light
+    - query-report
+- id: query-query-from-the-message-light
+  type: ui-light
+  x: 1150
+  y: 700
+  config:
+    name: Query from the message
+    group: Tests
+    label: Query · Query from the message
+    property: ok
+  wires: []
+- id: query-query-from-the-message-node
+  type: postgres-query
+  x: 460
+  y: 700
+  config:
+    name: Query from the message
+    query: ''
+    output: rows
+    timeout: 30
+  wires:
+  - - query-query-from-the-message-check
+  uses:
+    server: query-server
+- id: query-query-from-the-message-params
+  type: function
+  x: 230
+  y: 700
+  config:
+    name: values
+    code:
+      $file: query/query-query-from-the-message-params.py
+  wires:
+  - - query-query-from-the-message-node
+- id: query-query-from-the-message-in
+  type: inject
+  x: 0
+  y: 700
+  config:
+    name: Query from the message
+    once: true
+    payload: '"go"'
+  wires:
+  - - query-query-from-the-message-params
+- id: query-table-in
+  type: inject
+  x: -460
+  y: -200
+  config:
+    name: start
+    once: true
+    payload: '"go"'
+  wires:
+  - - query-table
+- id: query-table
+  type: postgres-query
+  x: -230
+  y: -200
+  config:
+    name: the table
+    query: CREATE TABLE IF NOT EXISTS wirefly_tests (k text PRIMARY KEY, v numeric, at timestamptz, doc jsonb)
+  wires:
+  - - query-insert-with-parameters-params
+    - query-insert-then-read-it-back-params
+  uses:
+    server: query-server

@@ -1,0 +1,252 @@
+id: errors
+label: Errors
+nodes:
+- id: errors-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Errors
+    text: What fails is an error a Catch node gets, in PostgreSQL's words.
+  wires: []
+- id: errors-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: postgres-tests-results
+  wires: []
+- id: errors-server
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: server-connects-node
+  wires: []
+- id: errors-syntax-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Syntax'
+    code:
+      $file: errors/errors-syntax-check.py
+  wires:
+  - - errors-syntax-light
+    - errors-report
+- id: errors-syntax-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: Syntax
+    group: Tests
+    label: Errors · Syntax
+    property: ok
+  wires: []
+- id: errors-syntax-node
+  type: postgres-query
+  x: 460
+  y: 0
+  config:
+    name: Syntax
+    query: SELEC 1
+    output: rows
+    timeout: 30
+  wires:
+  - []
+  uses:
+    server: errors-server
+- id: errors-syntax-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: Syntax
+    once: true
+    payload: '"go"'
+  wires:
+  - - errors-syntax-node
+- id: errors-syntax-error
+  type: catch
+  x: 690
+  y: 60
+  config:
+    scope: selected nodes
+    nodes:
+    - errors-syntax-node
+  wires:
+  - - errors-syntax-check
+- id: errors-wrong-number-of-values-check
+  type: function
+  x: 920
+  y: 140
+  config:
+    name: 'check: Wrong number of values'
+    code:
+      $file: errors/errors-wrong-number-of-values-check.py
+  wires:
+  - - errors-wrong-number-of-values-light
+    - errors-report
+- id: errors-wrong-number-of-values-light
+  type: ui-light
+  x: 1150
+  y: 140
+  config:
+    name: Wrong number of values
+    group: Tests
+    label: Errors · Wrong number of values
+    property: ok
+  wires: []
+- id: errors-wrong-number-of-values-node
+  type: postgres-query
+  x: 460
+  y: 140
+  config:
+    name: Wrong number of values
+    query: SELECT $1::int
+    output: rows
+    timeout: 30
+  wires:
+  - []
+  uses:
+    server: errors-server
+- id: errors-wrong-number-of-values-params
+  type: function
+  x: 230
+  y: 140
+  config:
+    name: values
+    code:
+      $file: errors/errors-wrong-number-of-values-params.py
+  wires:
+  - - errors-wrong-number-of-values-node
+- id: errors-wrong-number-of-values-in
+  type: inject
+  x: 0
+  y: 140
+  config:
+    name: Wrong number of values
+    once: true
+    payload: '"go"'
+  wires:
+  - - errors-wrong-number-of-values-params
+- id: errors-wrong-number-of-values-error
+  type: catch
+  x: 690
+  y: 200
+  config:
+    scope: selected nodes
+    nodes:
+    - errors-wrong-number-of-values-node
+  wires:
+  - - errors-wrong-number-of-values-check
+- id: errors-missing-table-check
+  type: function
+  x: 920
+  y: 280
+  config:
+    name: 'check: Missing table'
+    code:
+      $file: errors/errors-missing-table-check.py
+  wires:
+  - - errors-missing-table-light
+    - errors-report
+- id: errors-missing-table-light
+  type: ui-light
+  x: 1150
+  y: 280
+  config:
+    name: Missing table
+    group: Tests
+    label: Errors · Missing table
+    property: ok
+  wires: []
+- id: errors-missing-table-node
+  type: postgres-query
+  x: 460
+  y: 280
+  config:
+    name: Missing table
+    query: SELECT * FROM wirefly_tests_missing
+    output: rows
+    timeout: 30
+  wires:
+  - []
+  uses:
+    server: errors-server
+- id: errors-missing-table-in
+  type: inject
+  x: 0
+  y: 280
+  config:
+    name: Missing table
+    once: true
+    payload: '"go"'
+  wires:
+  - - errors-missing-table-node
+- id: errors-missing-table-error
+  type: catch
+  x: 690
+  y: 340
+  config:
+    scope: selected nodes
+    nodes:
+    - errors-missing-table-node
+  wires:
+  - - errors-missing-table-check
+- id: errors-timeout-check
+  type: function
+  x: 920
+  y: 420
+  config:
+    name: 'check: Timeout'
+    code:
+      $file: errors/errors-timeout-check.py
+  wires:
+  - - errors-timeout-light
+    - errors-report
+- id: errors-timeout-light
+  type: ui-light
+  x: 1150
+  y: 420
+  config:
+    name: Timeout
+    group: Tests
+    label: Errors · Timeout
+    property: ok
+  wires: []
+- id: errors-timeout-node
+  type: postgres-query
+  x: 460
+  y: 420
+  config:
+    name: Timeout
+    query: SELECT pg_sleep(5)
+    output: rows
+    timeout: 0.5
+  wires:
+  - []
+  uses:
+    server: errors-server
+- id: errors-timeout-in
+  type: inject
+  x: 0
+  y: 420
+  config:
+    name: Timeout
+    once: true
+    payload: '"go"'
+  wires:
+  - - errors-timeout-node
+- id: errors-timeout-error
+  type: catch
+  x: 690
+  y: 480
+  config:
+    scope: selected nodes
+    nodes:
+    - errors-timeout-node
+  wires:
+  - - errors-timeout-check

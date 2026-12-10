@@ -1,0 +1,23 @@
+# What Wirefly reads to install this pack: see "Make a pack" in Wirefly's documentation.
+[pack]
+name = "postgres"
+title = "PostgreSQL"
+version = "0.1.0"
+description = "Read and write a PostgreSQL database: a server node and a query node with parameters"
+license = "MIT"
+authors = ["X99"]
+homepage = "https://github.com/wirefly-dev/wirefly-postgres"
+wirefly = ">=0.10"
+
+[python]
+package = "wirefly_postgres"
+requires = ["asyncpg>=0.30,<0.33"]
+
+[nodes]
+files = ["postgres_nodes.py"]
+
+[examples]
+flows = ["examples/postgres.yaml"]
+
+[tests]
+flows = "examples/tests"
