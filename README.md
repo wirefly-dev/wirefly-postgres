@@ -64,10 +64,14 @@ cp -r examples/tests/{flows,dashboard.yaml,wirefly.yaml} <project>/   # an empty
 
 ```bash
 uv sync                 # Wirefly (../wirefly/backend, editable), asyncpg, pytest
+uv run wirefly pack check   # the checks Manage palette runs before installing: https://wirefly.dev/nodes/pack-checks/
 uv run pytest           # runs a throwaway PostgreSQL 18 in Docker; WIREFLY_NO_DOCKER=1 skips what needs it,
                         # WIREFLY_OFFLINE=1 the install-as-a-pack test (it needs PyPI)
 uv run python scripts/build_test_flows.py   # writes examples/tests again after a change of its checks
 ```
+
+CI (`.github/workflows/ci.yml`) runs `wirefly pack check --head` and the tests against the newest Wirefly
+release on every push and every Monday; Actions › CI › Run workflow tests another Wirefly tag or branch.
 
 The pack is what `wirefly-pack.toml` names: the node file at the root (`postgres_nodes.py`), the package
 `wirefly_postgres/` (the shared pool and the conversion of values, no node) and the Python dependency.
