@@ -12,30 +12,51 @@ Wirefly reads `wirefly-pack.toml` and shows every check it made: the Wirefly ver
 the node file and the Python package it installs (asyncpg). Read the code, then **Install**. The query node
 appears in the palette's **Storage** category, the server node in **Servers**.
 
-## Use
+## Nodes
 
-1. Drop a **PostgreSQL server** node: host, port, database, user, password (kept in the project's
-   `secrets.yaml`, or `${VAR}` for an environment variable), TLS. Its status turns green:
-   `connected · PostgreSQL 18.1`.
-2. Drop **PostgreSQL query** nodes and wire their **server** port (top) to it.
-3. Put the values in `msg.params`, in the order of `$1`, `$2`… (a Function node: `msg["params"] = [...]`),
-   never in the query's text:
+Drop one **PostgreSQL server** node, then wire the **server** port (top) of the query nodes to it.
+
+### PostgreSQL server
+
+![PostgreSQL server: connected](docs/nodes/postgres-server.png)
+
+A database, and a pool of connections the query nodes wired to it share.
+
+- **Host**, **Port** (`5432`), **Database** (empty: the user's name), **User**.
+- **Password**: kept out of the flow files, in the project's `secrets.yaml`. `${VAR}` reads it from an Env
+  node instead.
+- **TLS**: `prefer` (encrypted when the server offers it), `disable`, `require` (always encrypted,
+  certificate not checked) or `verify` (certificate and host name checked).
+- **Connections**: at most this many queries at once (`5`).
+
+Its status is green once connected, `connected · PostgreSQL 18.1`, and red with the reason while it waits to
+reconnect (every 5 seconds). Give the user only the rights the flows need: `GRANT INSERT ON readings TO
+wirefly`.
+
+### PostgreSQL query
+
+![PostgreSQL query: a reading saved every minute](docs/nodes/postgres-query.png)
+
+Runs one SQL statement per message, with values taken from the message. Put them in `msg.params`, in the
+order of `$1`, `$2`… (a Function node: `msg["params"] = [...]`), never in the query's text:
 
 ```sql
 INSERT INTO readings (time, sensor, value) VALUES (now(), $1, $2)
 ```
 
-| | |
-| --- | --- |
-| In | `msg.params` (a list), `msg.query` when **Query** is empty |
-| Out | `payload`: the rows (`[{column: value}]`), or the first row with **Output** `row`; `count`: rows touched or returned |
-| Errors | PostgreSQL's message (syntax, constraint, rights…), for a Catch node; the message is not sent on |
+With **Query** empty, `msg.query` is the query. The message goes on once the query is done:
+
+- `payload`: the rows (`[{column: value}]`, `[]` for a command that returns none), or only the first row
+  (or `null`) with **Output** `row`;
+- `count`: the rows touched (`INSERT`, `UPDATE`, `DELETE`) or returned.
+
+**Timeout** cancels a query after so many seconds (`30`; `0`: no limit). The status shows the result of the
+last one (`INSERT 0 1`). A failed query (syntax, constraint, rights…) is an error with PostgreSQL's message,
+for a Catch node; the message is not sent on.
 
 Values are converted both ways: `numeric` comes back as a number, dates and times as ISO 8601 text,
 `json`/`jsonb` as values; in `msg.params`, ISO text or milliseconds since 1970 for a timestamp, text of
 digits for a number, a dict for `jsonb`… are converted to what each `$n` expects.
-
-Give the database user only the rights the flows need: `GRANT INSERT ON readings TO wirefly`.
 
 ## Example flows
 
