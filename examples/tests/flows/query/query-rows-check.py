@@ -9,9 +9,13 @@ def verdict(msgs):
     return m['payload'] == [{'n': 1, 's': 'a'}, {'n': 2, 's': 'b'}] and m['count'] == 2, m['payload']
 
 
+MSGS = []  # not in the context, which is kept: the code runs afresh at each start, so a restart runs the check again
+RUN = {}  # the pending verdict
+
+
 async def decide(send):
     await asyncio.sleep(SETTLE)
-    msgs = context.get("msgs")
+    msgs = MSGS[:]
     try:
         ok, shown = verdict(msgs)
     except Exception as exc:  # a message of the wrong shape fails the check
@@ -22,7 +26,6 @@ async def decide(send):
 
 
 def on_message(msg, send):
-    msgs = context.get("msgs", []) + [msg]
-    context.set("msgs", msgs)
-    if len(msgs) == 1:
-        context.set("task", asyncio.ensure_future(decide(send)))
+    MSGS.append(msg)
+    if len(MSGS) == 1:
+        RUN["task"] = asyncio.ensure_future(decide(send))
