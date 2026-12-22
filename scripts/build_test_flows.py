@@ -57,7 +57,7 @@ class Check:
 TABS = {
     "server": ("Server", "The PostgreSQL server node, on the database the WIREFLY_TEST_PG_* variables give."),
     "query": ("Query", "Writes and reads the table wirefly_tests (created when missing), with parameters."),
-    "errors": ("Errors", "What fails is an error a Catch node gets, in PostgreSQL's words."),
+    "postgres-errors": ("Errors", "What fails is an error a Catch node gets, in PostgreSQL's words."),
 }
 
 CHECKS = [
@@ -114,7 +114,7 @@ CHECKS = [
         msg_query="SELECT $1::int * 2 AS n",
     ),
     Check(
-        "errors",
+        "postgres-errors",
         "Syntax",
         "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
         "return len(msgs) == 1 and 'syntax error' in shown[0], shown",
@@ -122,7 +122,7 @@ CHECKS = [
         errors=True,
     ),
     Check(
-        "errors",
+        "postgres-errors",
         "Wrong number of values",
         "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
         "return len(msgs) == 1 and 'the query takes 1 value' in shown[0], shown",
@@ -131,7 +131,7 @@ CHECKS = [
         errors=True,
     ),
     Check(
-        "errors",
+        "postgres-errors",
         "Missing table",
         "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
         "return len(msgs) == 1 and 'relation \"wirefly_tests_missing\" does not exist' in shown[0], shown",
@@ -139,7 +139,7 @@ CHECKS = [
         errors=True,
     ),
     Check(
-        "errors",
+        "postgres-errors",
         "Timeout",
         "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
         "return len(msgs) == 1 and 'no answer after 0.5 s' in shown[0], shown",
@@ -242,10 +242,10 @@ def build() -> None:
     flows_dir.mkdir(parents=True)
     server_id = "server-connects-node"
     layouts = [
-        {"id": "summary-light", "x": 0, "y": 0, "w": 3, "h": 1},
-        {"id": "summary-text", "x": 3, "y": 0, "w": 9, "h": 1},
+        {"id": "postgres-summary-light", "x": 0, "y": 0, "w": 3, "h": 1},
+        {"id": "postgres-summary-text", "x": 3, "y": 0, "w": 9, "h": 1},
     ]
-    order = ["summary"]
+    order = ["postgres-summary"]
 
     for tab, (title, about) in TABS.items():
         (flows_dir / tab).mkdir()
@@ -365,38 +365,51 @@ def build() -> None:
         order.append(tab)
 
     total = len(CHECKS)
-    (flows_dir / "summary").mkdir()
-    (flows_dir / "summary" / "summary-count.py").write_text(SUMMARY_CODE.format(total=total))
+    (flows_dir / "postgres-summary").mkdir()
+    (flows_dir / "postgres-summary" / "postgres-summary-count.py").write_text(SUMMARY_CODE.format(total=total))
     dump(
-        flows_dir / "summary.yaml",
+        flows_dir / "postgres-summary.yaml",
         {
-            "id": "summary",
+            "id": "postgres-summary",
             "label": "Summary",
             "nodes": [
                 node(
-                    "summary-about",
+                    "postgres-summary-about",
                     "comment",
                     0,
                     -90,
                     {"name": "Summary", "text": f"Every check reports here through the link channel `{CHANNEL}`."},
                 ),
-                node("summary-in", "link-in", 0, 0, {"name": "results", "channel": CHANNEL}, [["summary-count"]]),
                 node(
-                    "summary-count",
+                    "postgres-summary-in",
+                    "link-in",
+                    0,
+                    0,
+                    {"name": "results", "channel": CHANNEL},
+                    [["postgres-summary-count"]],
+                ),
+                node(
+                    "postgres-summary-count",
                     "function",
                     230,
                     0,
-                    {"name": "count the results", "code": {"$file": "summary/summary-count.py"}},
-                    [["summary-light", "summary-text"]],
+                    {"name": "count the results", "code": {"$file": "postgres-summary/postgres-summary-count.py"}},
+                    [["postgres-summary-light", "postgres-summary-text"]],
                 ),
                 node(
-                    "summary-light",
+                    "postgres-summary-light",
                     "ui-light",
                     460,
                     0,
                     {"name": "All tests", "group": "Tests", "label": "All tests", "property": "ok"},
                 ),
-                node("summary-text", "ui-text", 460, 90, {"name": "Results", "group": "Tests", "label": "Results"}),
+                node(
+                    "postgres-summary-text",
+                    "ui-text",
+                    460,
+                    90,
+                    {"name": "Results", "group": "Tests", "label": "Results"},
+                ),
             ],
         },
     )

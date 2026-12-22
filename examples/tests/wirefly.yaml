@@ -1,6 +1,6 @@
 name: postgres-tests
 flows:
-- summary
+- postgres-summary
 - server
 - query
-- errors
+- postgres-errors
